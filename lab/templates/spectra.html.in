@@ -1,0 +1,44 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Спектры записей</title>
+<style>body{background:#080a13;color:#eef6fa;font:17px/1.5 system-ui;max-width:970px;margin:4vh auto;padding:0 20px}select{font:inherit;width:100%;padding:12px;background:#17244a;color:white;border:1px solid #718593;border-radius:8px}p,small{color:#bacddc}span{margin-right:20px}canvas{width:100%;display:block}h1{line-height:1.15}#heat{height:180px}#legend{margin-top:20px}strong{color:#8acaff}footer{margin:24px 0}
+body{background-color:#080a13;background-image:radial-gradient(#19306066 .85px,transparent 1px);background-size:6px 6px;color:#fafbff}
+main{padding-top:8px;margin-top:12px}
+h1{font-weight:850;font-style:italic;letter-spacing:-.04em}
+button,select,section{border-radius:5px}
+section{box-shadow:inset 4px 0 #346aff}
+button{transition:background .12s,border-color .12s}
+button:hover:not(:disabled),button:focus-visible{border-color:#ff8bbc}
+button.on,button.primary,button.sel{background:#234fde;border-color:#6292ff;color:white}
+button.live{background:#ff96bf;color:#070b18}
+.bull{display:flex;position:relative;align-items:center;gap:14px;height:102px;isolation:isolate;overflow:hidden;padding-left:22px;margin:0 0 22px;background:#0b1020;border-bottom:3px solid #396eff}
+.bull:after{content:"";position:absolute;inset:0 0 0 auto;width:252px;z-index:-1;background:linear-gradient(116deg,#0b1020 21%,#356bfa 21% 23%,#080a13 23% 25%,#ff90ba 25% 26%,transparent 26%),repeating-linear-gradient(120deg,#1d42ab 0 7px,#356bfa 7px 10px);clip-path:polygon(20% 0,100% 0,100% 100%,0 100%)}
+.bull i{width:44px;height:44px;border-radius:100%;background:radial-gradient(circle,#ff8fbe 0 16%,transparent 17% 33%,white 34% 43%,transparent 44% 60%,#4784ff 61% 71%,transparent 72%)}
+.bull b{font:italic 30px Impact,system-ui;letter-spacing:1px;color:white}
+.bull b:after{content:attr(data-tag);display:block;font:700 12px Consolas,monospace;color:#8ec6ff;letter-spacing:1px;margin-top:5px}
+@media(max-width:520px){.bull{padding-left:12px;gap:8px}.bull i{width:30px;height:30px}.bull b{font-size:23px}.bull:after{right:-70px}.bull b:after{letter-spacing:0}}
+</style><div class="bull" aria-hidden="true"><i></i><b data-tag="04  /  SPECTRUM">BUDSLAB</b></div>
+<h1>Что меняется при сжатии в MP3</h1>
+<p>44,1 кГц · 16 бит · стерео. Выбери трек для сравнения с двумя копиями, созданными из него в LAME.</p>
+<select id="tracks" aria-label="Трек"></select><p id="note"></p>
+<div id="legend"></div>
+<canvas id="chart" width="1600" height="680"></canvas>
+<small>По горизонтали — частота, по вертикали — уровень сигнала в полосе шириной 86 Гц. Линии показывают 95-й процентиль по активным фрагментам записи. Чем ниже линия, тем слабее сигнал.</small>
+<h3>Спектр исходного FLAC во времени</h3>
+<canvas id="heat" width="300" height="256"></canvas>
+<small>Снизу вверх от 0 до 22,05 кГц. Слева направо — ход записи без самых тихих участков. Светлые участки звучат сильнее. Шкала от −100 до −30 дБ относительно полной шкалы.</small>
+<footer>Анализ охватывает весь трек. Окно Ханна, 2048 отсчётов. Частотное ограничение может появиться при записи, мастеринге или сжатии. По одному спектру нельзя восстановить историю файла или определить, будет ли разница слышна.</footer>
+<script>
+const D=__LOCAL_JSON__,colors=['#81ebd5','#ffaf70','#c69bfa'],sel=document.querySelector('select');
+D.forEach((d,i)=>sel.add(new Option(d.name.replaceAll('_',' '),i)))
+legend.innerHTML=colors.map((c,i)=>'<span style="color:'+c+'">━ '+['FLAC','MP3 160','MP3 320'][i]+'</span>').join('')
+function draw(){
+let d=D[sel.selectedIndex],c=chart.getContext('2d');note.textContent=d.sec+' с · '+(d.md5 && d.length ? 'Проверка FLAC пройдена' : 'Проверь исходный FLAC')
+c.clearRect(0,0,1600,680);c.font='24px system-ui';c.fillStyle='#bdcad8';c.strokeStyle='#354654';c.lineWidth=1
+const X=k=>100+64*k,Y=db=>30-db*4.4
+for(let k=0;k<=22;k+=2){c.beginPath();c.moveTo(X(k),30);c.lineTo(X(k),602);c.stroke();c.fillText(k,X(k)-10,646)}
+c.fillText('кГц',1540,646)
+for(let v=0;v>=-120;v-=20){c.beginPath();c.moveTo(100,Y(v));c.lineTo(1511,Y(v));c.stroke();c.fillText(v,15,Y(v)+8)}
+for(let j of [1,2,0]){c.strokeStyle=colors[j];c.lineWidth=3;c.beginPath();d.data[j][0].forEach((a,i)=>c.lineTo(X((i+.375)*22.05/256),Y(Math.max(-130,a))));c.stroke()}
+let g=heat.getContext('2d'),im=g.createImageData(300,256)
+d.data[0][1].forEach((col,i)=>col.forEach((v,j)=>{let r=Math.min(1,Math.max(0,(v+100)/70));im.data.set([12+240*r*r,18+220*r,37+140*Math.sin(r*2),255],4*((255-j)*300+i))}));g.putImageData(im,0,0)}
+sel.onchange=draw;sel.value='0';draw()
+</script></html>

@@ -1,0 +1,26 @@
+<!doctype html><html lang="ru"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Что изменил MP3?</title><style>body{background:#080a13;color:#eef6fa;font:18px/1.5 system-ui;max-width:640px;margin:6vh auto;padding:20px}button,select{background:#17244a;color:white;border:1px solid #53697c;border-radius:12px;padding:14px;font:inherit;cursor:pointer}select,button{width:100%;margin:5px 0}.on{background:#8acaff;color:#122832}p{color:#bacddc}input{width:100%;accent-color:#8acaff}small{color:#8acaff}
+body{background-color:#080a13;background-image:radial-gradient(#19306066 .85px,transparent 1px);background-size:6px 6px;color:#fafbff}
+main{padding-top:8px;margin-top:12px}
+h1{font-weight:850;font-style:italic;letter-spacing:-.04em}
+button,select,section{border-radius:5px}
+section{box-shadow:inset 4px 0 #346aff}
+button{transition:background .12s,border-color .12s}
+button:hover:not(:disabled),button:focus-visible{border-color:#ff8bbc}
+button.on,button.primary,button.sel{background:#234fde;border-color:#6292ff;color:white}
+button.live{background:#ff96bf;color:#070b18}
+.bull{display:flex;position:relative;align-items:center;gap:14px;height:102px;isolation:isolate;overflow:hidden;padding-left:22px;margin:0 0 22px;background:#0b1020;border-bottom:3px solid #396eff}
+.bull:after{content:"";position:absolute;inset:0 0 0 auto;width:252px;z-index:-1;background:linear-gradient(116deg,#0b1020 21%,#356bfa 21% 23%,#080a13 23% 25%,#ff90ba 25% 26%,transparent 26%),repeating-linear-gradient(120deg,#1d42ab 0 7px,#356bfa 7px 10px);clip-path:polygon(20% 0,100% 0,100% 100%,0 100%)}
+.bull i{width:44px;height:44px;border-radius:100%;background:radial-gradient(circle,#ff8fbe 0 16%,transparent 17% 33%,white 34% 43%,transparent 44% 60%,#4784ff 61% 71%,transparent 72%)}
+.bull b{font:italic 30px Impact,system-ui;letter-spacing:1px;color:white}
+.bull b:after{content:attr(data-tag);display:block;font:700 12px Consolas,monospace;color:#8ec6ff;letter-spacing:1px;margin-top:5px}
+@media(max-width:520px){.bull{padding-left:12px;gap:8px}.bull i{width:30px;height:30px}.bull b{font-size:23px}.bull:after{right:-70px}.bull b:after{letter-spacing:0}}
+</style><div class="bull" aria-hidden="true"><i></i><b data-tag="04  /  DIFFERENCE">BUDSLAB</b></div><small>СТЕРЕО　/　32 СЕКУНДЫ</small><h1>Что изменил MP3?</h1><select id="pair"><option>FLAC и MP3 320</option><option>FLAC и MP3 160</option><option>MP3 160 и MP3 320</option></select><button id="one"></button><button id="two"></button><button id="diff">Разница · без усиления</button><button id="zero">Контроль · запись минус она же</button><p id="statusLine"></p><input type=range id="seek" min="0" max="31.99" step=".01" value="0" aria-label="Позиция"><button id="pause">Пауза</button><p>Сначала включи запись, потом разницу. В контроле должна быть тишина. Громкость оставь прежней. Разница включает все изменения сигнала, в том числе выравнивание громкости. В музыке другие звуки могут её маскировать.</p><script>
+const data=__LOCAL_JSON__,el=id=>document.getElementById(id),keys=['one','two','diff','zero'],names=['FLAC','MP3 160','MP3 320'];let ctx,buf,g,idx,active=0,offset=0
+function setup(){ctx=new AudioContext();g=data.map(str=>{let u=Uint8Array.from(atob(str),ch=>ch.charCodeAt(0)),pcm=new Int16Array(u.buffer),b=ctx.createBuffer(2,pcm.length/2,44100);for(let c=0;c<2;c++){let a=b.getChannelData(c);for(let i=0;i<a.length;i++)a[i]=pcm[i*2+c]/32768}let v=ctx.createGain();v.gain.value=0;v.connect(ctx.destination);return {v,b}});start(0)}
+function start(pos){let t=ctx.currentTime+.02;offset=t-pos;for(let r of g){if(r.n)r.n.stop();r.n=ctx.createBufferSource();r.n.buffer=r.b;r.n.loop=true;r.n.connect(r.v);r.n.start(t,pos)}}
+function mix(i){active=i;let [a,b]=idx;g.forEach(({v},j)=>{let x=+(j===a),y=+(j===b);v.gain.setTargetAtTime([x,y,x-y,x-x][i],ctx.currentTime,.005)});keys.forEach((k,j)=>el(k).classList.toggle('on',i===j))}
+function pair(){idx=[[0,2],[0,1],[1,2]][el('pair').selectedIndex];el('one').textContent=names[idx[0]];el('two').textContent=names[idx[1]];if(ctx)mix(active)}
+el('pair').onchange=pair;pair();keys.forEach((k,i)=>el(k).onclick=()=>{if(!ctx)setup();ctx.resume();mix(i)})
+el('pause').onclick=()=>{if(!ctx)return;ctx.state==='running'?ctx.suspend():ctx.resume()};el('seek').oninput=e=>{if(ctx)start(+e.target.value)}
+setInterval(()=>{let p=ctx?Math.max(0,ctx.currentTime-offset)%32:0;el('seek').value=p;el('pause').textContent=ctx?.state==='suspended'?'Продолжить':'Пауза';el('statusLine').textContent=(ctx?el(keys[active]).textContent:'Выбери запись')+' · '+p.toFixed(1)+' с'},100)
+</script></html>

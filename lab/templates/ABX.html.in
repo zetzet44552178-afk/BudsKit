@@ -1,0 +1,73 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ABX · Слепой тест</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080a13;color:#f0f3f5;font:16px/1.45 'Segoe UI',sans-serif}main{max-width:670px;margin:4vh auto;padding:22px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}header{color:#ff96c5;letter-spacing:2px;font:bold 13px monospace}h1{font-size:clamp(26px,5vw,36px);letter-spacing:-1px;margin:22px 0 6px}p,small{color:#afbcca}p{margin:6px 0 18px}button,select{cursor:pointer;font:600 16px 'Segoe UI';border-radius:12px;border:1px solid #404954;background:#17244a;color:inherit;padding:12px}button{flex:1}button:hover{border-color:#ff96c5}button:disabled{opacity:.42;cursor:default}.on{background:#8acaff;color:#09241e}section{padding:22px;background:#101933;border-radius:20px;margin:18px 0}#keys button{font-size:32px;padding:17px}input{width:100%;accent-color:#8acaff;margin:20px 0}#play{flex:none;min-width:135px}#time{font:15px monospace}progress{width:100%;height:6px;accent-color:#8acaff}#reset{font-size:14px;background:none;border:0;color:#aab8ca;flex:none}small{display:block;margin-top:12px}#msg{color:#8acaff;font-weight:600}footer{font-size:14px;color:#93a2b3}
+
+body{background-color:#080a13;background-image:radial-gradient(#19306066 .85px,transparent 1px);background-size:6px 6px;color:#fafbff}
+main{padding-top:8px;margin-top:12px}
+h1{font-weight:850;font-style:italic;letter-spacing:-.04em}
+button,select,section{border-radius:5px}
+section{box-shadow:inset 4px 0 #346aff}
+button{transition:background .12s,border-color .12s}
+button:hover:not(:disabled),button:focus-visible{border-color:#ff8bbc}
+button.on,button.primary,button.sel{background:#234fde;border-color:#6292ff;color:white}
+button.live{background:#ff96bf;color:#070b18}
+.bull{display:flex;position:relative;align-items:center;gap:14px;height:102px;isolation:isolate;overflow:hidden;padding-left:22px;margin:0 0 22px;background:#0b1020;border-bottom:3px solid #396eff}
+.bull:after{content:"";position:absolute;inset:0 0 0 auto;width:252px;z-index:-1;background:linear-gradient(116deg,#0b1020 21%,#356bfa 21% 23%,#080a13 23% 25%,#ff90ba 25% 26%,transparent 26%),repeating-linear-gradient(120deg,#1d42ab 0 7px,#356bfa 7px 10px);clip-path:polygon(20% 0,100% 0,100% 100%,0 100%)}
+.bull i{width:44px;height:44px;border-radius:100%;background:radial-gradient(circle,#ff8fbe 0 16%,transparent 17% 33%,white 34% 43%,transparent 44% 60%,#4784ff 61% 71%,transparent 72%)}
+.bull b{font:italic 30px Impact,system-ui;letter-spacing:1px;color:white}
+.bull b:after{content:attr(data-tag);display:block;font:700 12px Consolas,monospace;color:#8ec6ff;letter-spacing:1px;margin-top:5px}
+@media(max-width:520px){.bull{padding-left:12px;gap:8px}.bull i{width:30px;height:30px}.bull b{font-size:23px}.bull:after{right:-70px}.bull b:after{letter-spacing:0}}
+</style><main><div class="bull" aria-hidden="true"><i></i><b data-tag="04  /  ABX">BUDSLAB</b></div><header>ABX / 01 <select id="mode" aria-label="Сравнение"><option value="1">FLAC и MP3 · 160 кбит/с</option><option value="2">FLAC и MP3 · 320 кбит/с</option></select></header>
+<h1>Что звучит в X?</h1><p>Послушай A и B. Один из них — оригинал, другой — MP3. Сравни их с X и выбери, с чем он совпадает.</p>
+<div class="row"><b id="round"></b><button id="reset">Начать заново</button></div><progress id="bar" max="12" value="0"></progress>
+<section><div class="row" id="keys"><button>A</button><button>B</button><button>X</button></div>
+<input id="seek" aria-label="Позиция" type="range" min="0" max="31.99" step=".01" value="0">
+<div class="row"><button id="play">▶ Слушать</button><span id="time">0:00 / 0:32</span><span>↻ 32 с</span></div>
+<small>Клавиши A, B, X переключают звук без перемотки. Пробел — пауза. Фрагмент повторяется.</small></section>
+<p id="msg" aria-live="polite"></p><div class="row"><button id="a">X звучит как A</button><button id="b">X звучит как B</button></div>
+<small>В каждом раунде X выбирается случайно. Итог появится после 12 ответов. Смена битрейта начинает новую серию.</small>
+<hr style="border:0;border-top:1px solid #303a45;margin:22px 0"><footer>Локальный тест · 1:00–1:32 из FLAC · 44,1 кГц · стерео · до −16 LUFS<br>MP3 создан из того же файла. Тест не измеряет качество Spotify или Bluetooth отдельно.</footer></main>
+<script>
+const $=id=>document.getElementById(id),keys=[...$('keys').children],bit=()=>crypto.getRandomValues(new Uint8Array(1))[0]&1
+let ctx,buffers,nodes=[],gains=[],pos=0,start=0,playing=false,choice=0,heard,score,n,x,order,mode=1
+function init(){
+ ctx=new AudioContext()
+ buffers=audio.map(str=>{
+ const raw=atob(str),u=new Uint8Array(raw.length)
+ for(let i=0;i<u.length;i++)u[i]=raw.charCodeAt(i)
+ const pcm=new Int16Array(u.buffer),buf=ctx.createBuffer(2,pcm.length/2,44100)
+ for(let c=0;c<2;c++){let a=buf.getChannelData(c);for(let i=0;i<a.length;i++)a[i]=pcm[2*i+c]/32768}
+ return buf})
+}
+function now(){return playing?(ctx.currentTime-start+32)%32:pos}
+function stop(){if(playing){pos=now();nodes.forEach(v=>v.stop());playing=false}$('play').textContent='▶ Слушать'}
+function play(){
+ if(!ctx)init();ctx.resume()
+ if(!playing){
+ gains= buffers.map(()=>{let g=ctx.createGain();g.gain.value=0;g.connect(ctx.destination);return g})
+ let t=ctx.currentTime+.015;start=t-pos
+ nodes=buffers.map((b,i)=>{let v=ctx.createBufferSource();v.buffer=b;v.loop=true;v.connect(gains[i]);v.start(t,pos);return v})
+ playing=true;$('play').textContent='Ⅱ Пауза'}
+ let active=(choice===2?x:choice)^order
+ gains.forEach((g,i)=>g.gain.setTargetAtTime(i===(active?mode:0)?1:0,ctx.currentTime,.003))
+ heard.add(choice);paint()
+}
+function paint(){
+ keys.forEach((k,i)=>k.classList.toggle('on',i===choice))
+ $('round').textContent=n===12?'Серия завершена':'Раунд '+(n+1)+' из 12';$('bar').value=n
+ $('a').disabled=$('b').disabled=heard.size<3||n===12
+ if(n<12)$('msg').textContent=heard.size===3?'Выбери совпадение':'Послушай '+['A','B','X'].filter((_,i)=>!heard.has(i)).join(', ')
+}
+function next(){heard=new Set();x=bit();choice=0;pos=0;paint()}
+function reset(){stop();n=score=0;order=bit();mode=+$('mode').value;next()}
+function answer(i){if(n>=12||heard.size<3)return;stop();score+=Number(x===i);n++
+ if(n<12)next();else{paint();$('msg').textContent=score+' из 12 · '+(mode===1?160:320)+' кбит/с. '+(score>=10?'В этой серии ты различал версии лучше случайного угадывания.':'Убедительной разницы в этой серии не выявлено.')+' Оригинал — '+(order?'B':'A')+'.'}}
+keys.forEach((k,i)=>k.onclick=()=>{choice=i;play()})
+$('play').onclick=()=>playing?stop():play()
+$('seek').oninput=()=>{let p=playing;stop();pos=+$('seek').value;if(p)play()}
+$('reset').onclick=reset;$('mode').onchange=()=>{if(n&&n<12&&!confirm('Начать новую серию и сбросить ответы?'))$('mode').value=mode;else reset()}
+$('a').onclick=()=>answer(0);$('b').onclick=()=>answer(1)
+document.onkeydown=e=>{if(e.target.tagName==='SELECT'||e.ctrlKey||e.altKey||e.repeat)return;let i=['KeyA','KeyB','KeyX'].indexOf(e.code);if(i>=0)keys[i].click();if(e.code==='Space'){e.preventDefault();$('play').click()}}
+setInterval(()=>{let t=now();$('seek').value=t;$('time').textContent='0:'+String(Math.floor(t)).padStart(2,'0')+' / 0:32'},80)
+const audio=__LOCAL_JSON__;reset()
+</script></html>

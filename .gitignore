@@ -1,0 +1,16 @@
+*
+!*/
+!*.cs
+!*.csproj
+!*.py
+!*.pyw
+!*.html.in
+!.gitignore
+!README.md
+!README.ru.md
+!LICENSE
+bin/
+obj/
+Rollback/
+local-tests/
+__pycache__/

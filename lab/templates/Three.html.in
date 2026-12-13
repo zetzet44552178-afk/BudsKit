@@ -1,0 +1,67 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Найди лишний · Тест слухом</title>
+<style>
+*{box-sizing:border-box}body{background:#080a13;color:#edf1fa;font:16px/1.45 system-ui;margin:0}main{max-width:720px;margin:auto;padding:4vh 22px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}header{font-weight:700;color:#8acaff;letter-spacing:2px;font-size:13px}h1{font-size:clamp(28px,5vw,39px);line-height:1.15;letter-spacing:-1px;margin:22px 0 8px}p,small,footer{color:#b4bfd2}p{margin:8px 0 18px}button,select{font:600 16px system-ui;background:#17244a;color:inherit;border:1px solid #435069;padding:13px;border-radius:12px;cursor:pointer;min-width:0}button{flex:1}button:hover{border-color:#8acaff}button:disabled{opacity:.42;cursor:default}.primary,.sel{background:#8acaff;border-color:#8acaff;color:#101927}section{padding:20px;margin:16px 0;border-radius:18px;background:#101933}select{width:100%;margin-bottom:14px}#levels button{padding:10px 0}#listen button{padding:22px 0;font-size:20px}button.live{background:#ffcf80;color:#181d29}#msg{color:#ff9cc5;min-height:24px;margin:12px 0}#play{flex:3}#go{width:100%}#history{white-space:pre-line;font-size:15px}footer{margin-top:20px;font-size:14px}#stop{flex:1}hr{border:none;border-top:1px solid #36435b;margin:18px 0}small{display:block;margin:10px 0}#stage{letter-spacing:0;color:white}#listen{margin:12px 0}@media(max-width:480px){section{padding:12px}main{padding:16px 12px}.row{gap:6px}button{padding:12px 4px}#listen button{font-size:17px}}
+
+body{background-color:#080a13;background-image:radial-gradient(#19306066 .85px,transparent 1px);background-size:6px 6px;color:#fafbff}
+main{padding-top:8px;margin-top:12px}
+h1{font-weight:850;font-style:italic;letter-spacing:-.04em}
+button,select,section{border-radius:5px}
+section{box-shadow:inset 4px 0 #346aff}
+button{transition:background .12s,border-color .12s}
+button:hover:not(:disabled),button:focus-visible{border-color:#ff8bbc}
+button.on,button.primary,button.sel{background:#234fde;border-color:#6292ff;color:white}
+button.live{background:#ff96bf;color:#070b18}
+.bull{display:flex;position:relative;align-items:center;gap:14px;height:102px;isolation:isolate;overflow:hidden;padding-left:22px;margin:0 0 22px;background:#0b1020;border-bottom:3px solid #396eff}
+.bull:after{content:"";position:absolute;inset:0 0 0 auto;width:252px;z-index:-1;background:linear-gradient(116deg,#0b1020 21%,#356bfa 21% 23%,#080a13 23% 25%,#ff90ba 25% 26%,transparent 26%),repeating-linear-gradient(120deg,#1d42ab 0 7px,#356bfa 7px 10px);clip-path:polygon(20% 0,100% 0,100% 100%,0 100%)}
+.bull i{width:44px;height:44px;border-radius:100%;background:radial-gradient(circle,#ff8fbe 0 16%,transparent 17% 33%,white 34% 43%,transparent 44% 60%,#4784ff 61% 71%,transparent 72%)}
+.bull b{font:italic 30px Impact,system-ui;letter-spacing:1px;color:white}
+.bull b:after{content:attr(data-tag);display:block;font:700 12px Consolas,monospace;color:#8ec6ff;letter-spacing:1px;margin-top:5px}
+@media(max-width:520px){.bull{padding-left:12px;gap:8px}.bull i{width:30px;height:30px}.bull b{font-size:23px}.bull:after{right:-70px}.bull b:after{letter-spacing:0}}
+</style><main><div class="bull" aria-hidden="true"><i></i><b data-tag="04  /  TRIANGLE">BUDSLAB</b></div><header>СЛЕПОЙ ТЕСТ <span id="stage"></span></header>
+<h1 id="title"></h1><p id="desc"></p>
+<div class="row" id="levels"></div><small>MP3, кбит/с · начни с 64</small>
+<section><div id="track"></div><div class="row" id="listen"></div>
+<div class="row"><button id="play" class="primary"></button><button id="stop">Стоп</button></div>
+<div id="msg" aria-live="polite"></div><div class="row" id="answers"></div>
+<button id="go"></button></section>
+<div id="history"></div><footer>Каждый фрагмент длится 3 секунды. Громкость выровнена до −19 LUFS. Не повышай её, чтобы уловить разницу. Перед началом поставь остальную музыку на паузу.<hr>Две записи в тройке совпадают побитно. Лишней может быть как FLAC, так и MP3. Во всех раундах Bluetooth работает в одном режиме. Результат относится к этим фрагментам и твоему текущему подключению.</footer></main>
+<script>
+const $=id=>document.getElementById(id),rates=[0,64,96,128,160,320],names=['A','B','C'],hist=[],cache=new Map()
+let ctx,voices=[],timers=[],mode='learn',level=1,track=0,round=0,score=0,odd,clips=[],heard=new Set(),busy=false,seq=0
+function rand(n){let a=new Uint32Array(1);do{crypto.getRandomValues(a)}while(a[0]>=Math.floor(4294967296/n)*n);return a[0]%n}
+function button(parent,label,fn){let e=document.createElement('button');e.textContent=label;e.onclick=fn;$(parent).append(e);return e}
+function buffer(i){let key=track+':'+i;if(cache.has(key))return cache.get(key)
+let raw=atob(tracks[track].clips[i]),u=new Uint8Array(raw.length);for(let n=0;n<u.length;n++)u[n]=raw.charCodeAt(n)
+let a=new Int16Array(u.buffer),b=ctx.createBuffer(2,a.length/2,44100)
+for(let c=0;c<2;c++){let d=b.getChannelData(c);for(let j=0;j<d.length;j++)d[j]=a[2*j+c]/32768}
+cache.set(key,b);return b}
+function update(){for(let b of $('answers').children)b.disabled=busy||heard.size<3
+if(mode==='blind')$('msg').textContent=busy?'Слушай…':heard.size===3?'Какой фрагмент отличается?':'Прослушай все три фрагмента.'}
+function stop(){seq++;timers.forEach(clearTimeout);timers=[];voices.forEach(s=>{try{s.stop()}catch{}});voices=[];busy=false;for(let b of $('listen').children)b.classList.remove('live');update()}
+async function play(ids){stop();const token=seq;busy=true;update()
+try{if(!ctx)ctx=new AudioContext();await ctx.resume();if(token!==seq)return
+let bs=ids.map(i=>buffer(clips[i])),start=ctx.currentTime+.06
+bs.forEach((b,j)=>{let i=ids[j],v=ctx.createBufferSource(),at=start+3.65*j;v.buffer=b;v.connect(ctx.destination);voices.push(v)
+timers.push(setTimeout(()=>{$('listen').children[i].classList.add('live')},(at-ctx.currentTime)*1000))
+v.onended=()=>{if(token!==seq)return;heard.add(i);$('listen').children[i].classList.remove('live');if(j===ids.length-1){busy=false;update()}}
+v.start(at)})}catch{stop();$('msg').textContent='Звук не запустился. Нажми воспроизведение ещё раз.'}}
+function show(){stop();heard.clear()
+let learn=mode==='learn',done=mode==='done'
+for(let [i,b] of [...$('levels').children].entries()){b.disabled=mode==='blind';b.classList.toggle('sel',i+1===level)}
+$('stage').textContent=learn?'Тренировка':done?'Итог':'Раунд '+(round+1)+' из 6'
+$('title').textContent=learn?'Сначала послушай с подсказкой':done?score+' из 6 · '+rates[level]+' кбит/с':'Найди лишний фрагмент'
+$('desc').textContent=learn?'Сравни одно и то же место дважды. Прислушайся к ударам, шороху тарелок и тому, как затихает звук.':done?(score>=5?'В этой серии ты различал версии лучше, чем обычно получается наугад. Проверь результат ещё раз на другой записи.':'Результат совместим с угадыванием. Это не доказывает, что ты никогда не услышишь разницу.'):'Два фрагмента одинаковые. Третий отличается. Выбери его, даже если придётся угадать.'
+for(let id of ['listen','track','answers'])$(id).replaceChildren()
+for(let id of ['play','stop'])$(id).style.display=done?'none':''
+$('msg').textContent=''
+if(done){$('msg').textContent='При угадывании шанс получить 5 или 6 из 6 за одну серию — 1,8%.';$('go').textContent=level<5?'Попробовать '+rates[level+1]+' кбит/с':'Вернуться к тренировке';$('go').onclick=()=>{level=level%5+1;mode='learn';show()};return}
+if(learn){let sel=document.createElement('select');sel.setAttribute('aria-label','Фрагмент');tracks.forEach((t,i)=>sel.add(new Option(t.title+' · '+t.time,i)));sel.value=track;sel.onchange=()=>{track=+sel.value;show()};$('track').append(sel);clips=[0,level]}
+else{track=round%3;odd=rand(3);let r=rand(2);clips=names.map((_,i)=>((i===odd)^r)?level:0);$('track').textContent=tracks[track].title+' · '+tracks[track].time}
+clips.forEach((k,i)=>button('listen',learn?(i?'MP3 '+rates[level]:'FLAC'):names[i],()=>play([i])))
+$('play').textContent=learn?'▶ Оригинал, затем MP3':'▶ Слушать A → B → C'
+$('play').onclick=()=>play(clips.map((_,i)=>i))
+if(!learn)names.forEach((l,i)=>button('answers','Ответ '+l,()=>{if(busy||heard.size<3)return;score+=+(i===odd);round++;if(round===6){mode='done';hist.push(rates[level]+' кбит/с — '+score+' из 6');$('history').textContent=hist.join('\n')}show()}))
+$('go').textContent=learn?'Начать 6 слепых раундов':'Выйти из серии';$('go').onclick=()=>{if(learn){round=score=0;mode='blind'}else{if(round&&!confirm('Сбросить незавершённую серию?'))return;mode='learn'}show()};update()}
+$('stop').onclick=stop;rates.slice(1).forEach((r,i)=>button('levels',r,()=>{level=i+1;mode='learn';show()}))
+const tracks=__LOCAL_JSON__;show()
+</script></html>
