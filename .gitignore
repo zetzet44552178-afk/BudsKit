@@ -14,3 +14,8 @@ obj/
 Rollback/
 local-tests/
 __pycache__/
+
+!CHANGELOG.md
+!requirements.txt
+!docs/volume.png
+.venv/

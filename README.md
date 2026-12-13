@@ -1,4 +1,4 @@
-# BudsKit
+# BudsKit 2.0.0
 
 **Galaxy Buds4 Pro on Windows 11** · [Русский](README.ru.md) · [MIT](LICENSE)
 
@@ -17,27 +17,31 @@ The development setup used Windows 11 x64, BlueCaster 3.1.4, Galaxy Buds4 Pro an
 
 This independent project does not include BlueCaster, drivers, firmware, third-party artwork or music. It is not affiliated with Samsung or BlueCaster.
 
+![Volume overlay](docs/volume.png)
+
+Version 2 adds separate media actions, Spotify priority, more conservative reconnects after phone handoff and 11 overlay designs. Select “Индикатор” in the panel to change the default C + 07 style. A tilde marks a cached case reading from the last 12 hours of this session. A dash means unavailable. [Full changes in Russian](CHANGELOG.md)
+
 ## Connect your earbuds
 
-1. Confirm playback in BlueCaster first. Name the saved profile **Galaxy Buds4 Pro | SSC**. Keep BlueCaster running.
-2. Enable English (United States) voice commands in the Galaxy Buds app. The earbuds handle recognition. The helper does not record your voice.
-3. Install Python 3.12 or newer with Tk. From the project root, run these commands in PowerShell. Use your own Bluetooth address with colon separators.
+1. Keep BlueCaster running with a working profile named **Galaxy Buds4 Pro | SSC**. Enable English (United States) voice commands in Galaxy Buds. Recognition runs on the earbuds. BudsVoice does not record speech.
+2. For separate Play and Pause actions turn off “Control playback with the audio device's buttons” in BlueCaster. Otherwise BlueCaster handles the commands. Restore this setting when retiring the helper.
+3. Install Python 3.12+ with Tk. When upgrading, run pythonw -I voice/BudsVoice.pyw --stop in the old folder with the old environment and BUDS_ADDRESS set. Extract the entire new version into a separate directory.
+4. Open PowerShell in the new project root. Run the first two commands once. Enter your own colon-separated Bluetooth address from BlueCaster.
 
 ~~~powershell
-$env:BUDS_ADDRESS = Read-Host "Buds Bluetooth address"
-pythonw -I voice/ConnectBuds.pyw
-pythonw -I voice/Panel.pyw
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+$env:BUDS_ADDRESS = Read-Host "MAC Galaxy Buds"
+.\.venv\Scripts\pythonw.exe -I voice\ConnectBuds.pyw
+.\.venv\Scripts\pythonw.exe -I voice\Panel.pyw
 ~~~
 
-Try “Stop music” and “Play music” while wearing both buds. Allow one helper instance per Windows user. The helper keeps running after the panel closes. To stop it, use the same PowerShell window.
+Wear both buds and try “Play music” and “Stop music”. Pause targets all playing Windows media sessions that support it. If the phone keeps the connection, disconnect there and run ConnectBuds again. The address applies to this shell and its children. No startup entry is created. Closing the panel leaves the helper running. The first command below stops it. The second runs offline tests with simulated media sessions.
 
 ~~~powershell
-pythonw -I voice/BudsVoice.pyw --stop
+.\.venv\Scripts\pythonw.exe -I voice\BudsVoice.pyw --stop
+.\.venv\Scripts\python.exe -I voice\test_voice.py
 ~~~
-
-No startup entry is installed. Extra connection attempts require BlueCaster auto-reconnect and the tested Realtek adapter. Connecting may affect an existing phone connection.
-
-**Auto-pause** uses Windows PowerShell and Windows media sessions. The helper requests pause on all playing sessions that support it when BlueCaster reports the earbuds have disconnected themselves. Closing the case and some other remote disconnects can produce the same event. Reconnecting does not send a play command.
 
 ## Optional system audio processing
 
@@ -60,8 +64,8 @@ The app checks the output ID and tries to restore the previous SSC profile on ex
 Install FFmpeg with libmp3lame on PATH. Use three local stereo 16-bit, 44.1 kHz FLAC files at least 93 seconds long. Choose recordings without long silent passages.
 
 ~~~powershell
-python -m pip install numpy
-python lab/generate.py first.flac second.flac third.flac
+.\.venv\Scripts\python.exe -m pip install numpy
+.\.venv\Scripts\python.exe lab/generate.py first.flac second.flac third.flac
 ~~~
 
 Open the pages in local-tests. ABX uses seconds 60–92 of the first file. The triangle test and spectrum view use all three files. The Bluetooth codec stays the same during a comparison. The pages contain audio or derived data, so keep them private.

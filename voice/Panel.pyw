@@ -39,7 +39,7 @@ def banner(window,title,tag):
 
 root.configure(bg=bg)
 if (home/"Buds.ico").exists():root.iconbitmap(str(home/"Buds.ico"))
-banner(root,"BUDSVOICE","01  /  CONTROL")
+banner(root,"BUDSVOICE","02  /  CONTROL")
 root.resizable(False,False)
 def label(parent,text,size=11,color=fg,bold=False,**kw):
     return tk.Label(parent,text=text,font=("Segoe UI",size,"bold" if bold else "normal"),
@@ -87,7 +87,8 @@ def button(text,cmd,primary=False):
     b.pack(side="left",expand=True,fill="x",padx=(0,7) if primary else (0,0))
     return b
 primary=button("Динамичный",dynamic,True)
-button("Папка помощника",lambda: os.startfile(home))
+button("Индикатор",lambda: subprocess.Popen([sys.executable,"-I",str(home/"BudsMeter.pyw")],creationflags=flags))
+button("Папка",lambda: os.startfile(home))
 label(box,"Закрытие окна не останавливает помощника.",10,dim).pack(anchor="w",pady=(14,0))
 back=Path(os.environ["APPDATA"])/"Microsoft/Windows/Start Menu/Programs/Startup/BudsVoice.lnk"
 def read(f,n):

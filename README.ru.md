@@ -1,4 +1,4 @@
-# BudsKit
+# BudsKit 2.0.0
 
 Экспериментальные инструменты для Galaxy Buds4 Pro и [BlueCaster](https://github.com/SeiyaFunaokaJP/BlueCaster) под Windows 11 x64. Независимый проект. BlueCaster, драйверы и прошивки в комплект не входят.
 
@@ -15,18 +15,33 @@
 
 Исходная установка использует Windows 11, BlueCaster 3.1.4, Realtek 0BDA:A728 с WinUSB, Galaxy Buds4 Pro. В ней наблюдался SSC 24 бит / 96 кГц с показанием кодека 584 кбит/с. Формат зависит от согласования. После открытия кейса бывают тайм-ауты. Переносимая сборка проверена компиляцией и автономными тестами, проверка на других ПК нужна.
 
+[Что изменилось](CHANGELOG.md) · [English](README.md)
+
+![Громкость и заряд](docs/volume.png)
+
+В панели нажми «Индикатор», чтобы выбрать один из 11 стилей. По умолчанию используется C + 07. Знак ~ у кейса означает сохранённый заряд за последние 12 часов текущего сеанса, прочерк — нет данных.
+
 ## Подключение
 
-1. Сначала самостоятельно проверь обычное подключение в BlueCaster. Имя сохранённого профиля должно быть «Galaxy Buds4 Pro | SSC». Для голосовых команд включи English (United States) в Galaxy Buds. Используй одну копию помощника.
-2. Установи Python 3.12+ с Tk. Открой PowerShell в корне проекта. Запусти BlueCaster и выполни команды ниже. Укажи адрес из своего профиля с двоеточиями. Переменная доступна только текущему окну PowerShell и его дочерним процессам.
+1. Проверь звук в BlueCaster и сохрани профиль с точным именем **Galaxy Buds4 Pro | SSC**. Оставь BlueCaster открытым. В Galaxy Buds включи голосовые команды English (United States).
+2. Для раздельных команд отключи в BlueCaster «Управлять воспроизведением кнопками аудиоустройства». Иначе команды останутся у BlueCaster. При отказе от помощника верни настройку.
+3. Установи Python 3.12+ с Tk. Если обновляешься, останови старый помощник из прежней папки командой «pythonw -I voice/BudsVoice.pyw --stop» в прежнем окружении с BUDS_ADDRESS. Распакуй новую версию целиком в отдельную папку.
+4. Открой PowerShell в корне новой версии. Первые две команды нужны один раз. Для запуска укажи MAC наушников из BlueCaster с двоеточиями.
 
 ~~~powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 $env:BUDS_ADDRESS = Read-Host "MAC Galaxy Buds"
-pythonw -I voice/ConnectBuds.pyw
-pythonw -I voice/Panel.pyw
+.\.venv\Scripts\pythonw.exe -I voice\ConnectBuds.pyw
+.\.venv\Scripts\pythonw.exe -I voice\Panel.pyw
 ~~~
 
-Проверь «Stop music» и «Play music» с обоими наушниками. Закрытие панели оставляет помощник работающим. Для остановки выполни в том же окне PowerShell команду `pythonw -I voice/BudsVoice.pyw --stop`. Этот архив не устанавливает автозагрузку. Дополнительные попытки подключения зависят от переключателя автопереподключения в BlueCaster и проверяют модель адаптера. Подключение может повлиять на связь с телефоном.
+Надень оба наушника и проверь «Play music» и «Stop music». При нескольких приостановленных плеерах приоритет у Spotify. Переподключение зависит от настроек BlueCaster. Если наушники остались на телефоне, отсоедини их от телефона и повтори запуск ConnectBuds. Переменная адреса действует в этом окне и дочерних процессах. Автозагрузка не добавляется. Закрытие панели оставляет помощник работающим. Для остановки выполни первую команду ниже. Вторая запускает автономные тесты с имитацией медиасеансов.
+
+~~~powershell
+.\.venv\Scripts\pythonw.exe -I voice\BudsVoice.pyw --stop
+.\.venv\Scripts\python.exe -I voice\test_voice.py
+~~~
 
 ## BudsStage
 
@@ -47,8 +62,8 @@ $env:BUDS_OUTPUT_ID = (Read-Host "InstanceId текущего выхода по 
 Нужны NumPy и FFmpeg с libmp3lame в PATH. Подготовь три музыкальных FLAC-файла 44,1 кГц, 16 бит, стерео, каждый длиннее 93 секунд. Используй свои записи с достаточным уровнем и без длинной тишины.
 
 ~~~powershell
-python -m pip install numpy
-python lab/generate.py first.flac second.flac third.flac
+.\.venv\Scripts\python.exe -m pip install numpy
+.\.venv\Scripts\python.exe lab/generate.py first.flac second.flac third.flac
 ~~~
 
 Открой HTML в local-tests. ABX использует первый файл, тройной тест и спектры используют все три. Готовые страницы содержат звук или производные данные. Оставь их локально. При сравнении Bluetooth работает в одном режиме.
